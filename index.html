@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VERDINHO · Sistema de Orçamento da Horta</title>
+    <link rel="stylesheet" href="style.css">
+    <script>
+        if (localStorage.getItem('verdinho-theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    </script>
+</head>
+<body>
+
+<div class="app-shell">
+
+    <!-- ================= MENU LATERAL ================= -->
+    <aside class="sidebar">
+        <div class="brand">
+            <span>🌱</span>
+            <div>
+                <strong>VERDINHO</strong>
+                <small>Gestão de horta</small>
+            </div>
+        </div>
+
+        <nav>
+            <button class="nav-btn active" data-view="dashboard">
+                ▦ <span>Dashboard</span>
+            </button>
+            <button class="nav-btn" data-view="orcamento">
+                ▤ <span>Orçamento e itens</span>
+            </button>
+            <button class="nav-btn" data-view="horta">
+                ♧ <span>Horta 3D</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="user-chip">
+                <span class="avatar">R</span>
+                <div>
+                    <b>Reici</b>
+                    <small>Editor · Demonstração</small>
+                </div>
+            </div>
+            <div class="logout">
+                <span>👁</span> Modo demonstração
+            </div>
+        </div>
+    </aside>
+
+    <!-- ================= CONTEÚDO PRINCIPAL ================= -->
+    <main class="main-content">
+
+        <!-- CABEÇALHO -->
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">SEU ESPAÇO DE CULTIVO</p>
+                <h1 id="pageTitle">Visão geral</h1>
+            </div>
+
+            <div class="top-actions">
+                <div class="sync-status">
+                    <span class="status-dot"></span>
+                    <span class="muted">Demonstração local</span>
+                </div>
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+                    <span id="themeIcon">🌙</span>
+                    <span id="themeLabel">Tema escuro</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view">
+            <div class="welcome card">
+                <div>
+                    <p class="eyebrow">BEM-VINDO AO VERDINHO</p>
+                    <h2>Uma horta bem cuidada começa com organização.</h2>
+                    <p class="muted">Acompanhe seus custos, materiais e planejamento em um só lugar.</p>
+                    <button class="btn-soft" onclick="navigate('orcamento')">
+                        Gerenciar itens <span>→</span>
+                    </button>
+                    <button type="button" class="btn-soft" id="pdfBtn" style="margin-left: 8px;">
+                        📄 Gerar PDF da horta
+                    </button>
+                </div>
+                <div class="welcome-art">🌿</div>
+            </div>
+
+            <div class="stats-grid" id="stats"></div>
+
+            <div class="dashboard-grid">
+                <!-- Resumo do orçamento -->
+                <div class="card">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">ACOMPANHAMENTO</p>
+                            <h3>Resumo do orçamento</h3>
+                        </div>
+                        <span class="tag">Atualizado agora</span>
+                    </div>
+                    <div id="budgetSummary"></div>
+                </div>
+
+                <!-- Últimos itens -->
+                <div class="card">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">MATERIAIS</p>
+                            <h3>Últimos itens</h3>
+                        </div>
+                        <button class="text-btn" onclick="navigate('orcamento')">
+                            Ver todos →
+                        </button>
+                    </div>
+                    <div id="recentItems" class="recent-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: ORÇAMENTO E ITENS -->
+        <section id="view-orcamento" class="view" hidden>
+            <div class="stats-grid compact" id="budgetStats"></div>
+
+            <!-- Formulário de cadastro -->
+            <div class="card form-card" id="formCard">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">CADASTRO</p>
+                        <h3 id="formTitle">Adicionar material ou serviço</h3>
+                        <p class="muted small">Informe a quantidade, unidade e custo para calcular o total.</p>
+                    </div>
+                    <span class="form-icon">＋</span>
+                </div>
+
+                <form id="itemForm">
+                    <input type="hidden" id="itemId">
+
+                    <div class="form-grid">
+                        <div class="field span-2">
+                            <label for="itemName">Nome do item</label>
+                            <input id="itemName" required maxlength="120" placeholder="Ex.: Adubo orgânico">
+                        </div>
+
+                        <div class="field">
+                            <label for="itemCategory">Categoria</label>
+                            <select id="itemCategory">
+                                <option>Insumo</option>
+                                <option>Ferramenta</option>
+                                <option>Material</option>
+                                <option>Serviço</option>
+                                <option>Muda / semente</option>
+                                <option>Outro</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="itemQty">Quantidade</label>
+                            <input id="itemQty" type="number" min="0.001" step="any" value="1" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="itemUnit">Unidade</label>
+                            <select id="itemUnit">
+                                <option value="un">Unidade (un)</option>
+                                <option value="kg">Quilograma (kg)</option>
+                                <option value="g">Grama (g)</option>
+                                <option value="t">Tonelada (t)</option>
+                                <option value="m">Metro (m)</option>
+                                <option value="cm">Centímetro (cm)</option>
+                                <option value="m²">Metro quadrado (m²)</option>
+                                <option value="m³">Metro cúbico (m³)</option>
+                                <option value="L">Litro (L)</option>
+                                <option value="mL">Mililitro (mL)</option>
+                                <option value="saco">Saco</option>
+                                <option value="pacote">Pacote</option>
+                                <option value="caixa">Caixa</option>
+                                <option value="hora">Hora (h)</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="itemPrice">Valor por unidade (R$)</label>
+                            <input id="itemPrice" type="number" min="0" step="0.01" value="0" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="itemMissing">Falta comprar (quantidade)</label>
+                            <input id="itemMissing" type="number" min="0" step="any" value="0">
+                        </div>
+                    </div>
+
+                    <label class="check-line">
+                        <input id="itemReusable" type="checkbox">
+                        Material reutilizável
+                    </label>
+
+                    <div class="form-actions">
+                        <button type="submit" id="saveItemBtn">Salvar item</button>
+                        <button type="button" class="btn-outline" id="cancelEdit" hidden>Cancelar edição</button>
+                    </div>
+
+                    <div id="formMessage" class="message"></div>
+                </form>
+            </div>
+
+            <!-- Tabela de materiais -->
+            <div class="card table-card">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">CONTROLE DE MATERIAIS</p>
+                        <h3>Itens cadastrados</h3>
+                    </div>
+                    <input id="filterItems" class="search-input" placeholder="Buscar item...">
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Categoria</th>
+                                <th>Quantidade</th>
+                                <th>Valor unit.</th>
+                                <th>Total</th>
+                                <th>Falta</th>
+                                <th>Reutilizável</th>
+                                <th id="thAcoes">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemRows"></tbody>
+                    </table>
+                </div>
+
+                <p id="emptyItems" class="empty-state" hidden>
+                    Nenhum item cadastrado ainda. Adicione o primeiro material acima.
+                </p>
+            </div>
+        </section>
+
+        <!-- VIEW: HORTA 3D -->
+        <section id="view-horta" class="view" hidden>
+            <div class="garden-layout">
+
+                <!-- Controles da horta -->
+                <div class="card garden-controls">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">PLANEJAMENTO</p>
+                            <h3>Dimensões da horta</h3>
+                        </div>
+                    </div>
+
+                    <div class="form-grid two">
+                        <div class="field">
+                            <label for="gl">Comprimento (m)</label>
+                            <input id="gl" type="number" min="3" step="0.5" value="12">
+                        </div>
+                        <div class="field">
+                            <label for="gw">Largura (m)</label>
+                            <input id="gw" type="number" min="2" step="0.5" value="5">
+                        </div>
+                        <div class="field">
+                            <label for="gb">Largura de cada canteiro (m)</label>
+                            <input id="gb" type="number" min="0.5" step="0.1" value="1.5">
+                        </div>
+                        <div class="field">
+                            <label for="gp">Caminho central (m)</label>
+                            <input id="gp" type="number" min="0.4" step="0.1" value="0.8">
+                        </div>
+                        <div class="field">
+                            <label for="gh">Altura dos canteiros (m)</label>
+                            <input id="gh" type="number" min="0.1" step="0.05" value="0.3">
+                        </div>
+                    </div>
+
+                    <button id="generateGarden" style="margin-top: 14px; width: 100%;">
+                        Atualizar horta 3D
+                    </button>
+                    <p id="gardenSaveMsg" class="muted small" style="margin-top: 8px;"></p>
+
+                    <div class="divider"></div>
+
+                    <!-- Clima e iluminação -->
+                    <p class="eyebrow">GESTÃO DE CLIMA E ILUMINAÇÃO</p>
+                    <div class="climate-switch">
+                        <button class="climate-btn active" data-climate="day">☀️ Dia</button>
+                        <button class="climate-btn" data-climate="night">🌙 Noite</button>
+                    </div>
+
+                    <div class="greenhouse-options">
+                        <p class="eyebrow">COBERTURA DOS CANTEIROS</p>
+                        <label class="greenhouse-option">
+                            <input type="checkbox" id="greenhouse1" checked>
+                            <span>Estufa no primeiro canteiro</span>
+                        </label>
+                        <label class="greenhouse-option">
+                            <input type="checkbox" id="greenhouse2" checked>
+                            <span>Estufa no segundo canteiro</span>
+                        </label>
+                    </div>
+
+                    <div class="greenhouse-options">
+                        <p class="eyebrow">PORTÃO</p>
+                        <button type="button" class="btn-soft" id="gateBtn" style="width: 100%;">
+                            🚪 Abrir portão
+                        </button>
+                        <p class="muted small" style="margin-top: 8px;">
+                            Você também pode clicar direto no portão na visualização 3D.
+                        </p>
+                    </div>
+
+                    <p class="muted small" id="climateText" style="margin-top: 10px;">
+                        Luz natural suave, céu claro e sem luminárias acesas.
+                    </p>
+
+                    <div class="divider"></div>
+                    <div id="gardenInfo" class="garden-info"></div>
+                </div>
+
+                <!-- Visualização 3D -->
+                <div class="card scene-card">
+                    <div class="scene-head">
+                        <div>
+                            <b>Visualização 3D</b>
+                            <small>Arraste para girar · scroll para aproximar</small>
+                        </div>
+                        <div class="zoom-controls">
+                            <button id="zoomIn" aria-label="Aproximar">＋</button>
+                            <button id="zoomOut" aria-label="Afastar">－</button>
+                        </div>
+                    </div>
+
+                    <canvas id="cv"></canvas>
+
+                    <div class="scene-legend">
+                        <span><i class="soil"></i> Canteiros</span>
+                        <span><i class="path"></i> Caminho central</span>
+                        <span><i class="grass"></i> Área externa</span>
+                        <span id="lampLegend" hidden><i class="lamp"></i> Iluminação</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- RODAPÉ -->
+        <footer>
+            <span>Sistema de Orçamento da Horta · Desenvolvido por</span>
+            <a href="https://github.com/reicipandini" target="_blank" rel="noopener noreferrer" class="dev-link">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                </svg>
+                @reicipandini
+            </a>
+        </footer>
+
+    </main>
+</div>
+
+<!-- ================= SCRIPTS E BIBLIOTECAS ================= -->
+<script>
+    // Perfil fictício para demonstração
+    const PODE_EDITAR = true;
+    const NOME_USUARIO = 'Reici';
+    const NOME_PERFIL = 'Editor';
+
+    // Controle de tema
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+
+    function updateThemeButton(isDark) {
+        themeIcon.textContent = isDark ? '☀️' : '🌙';
+        themeLabel.textContent = isDark ? 'Tema claro' : 'Tema escuro';
+    }
+
+    updateThemeButton(document.documentElement.getAttribute('data-theme') === 'dark');
+
+    themeToggle.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if (isDark) {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem('verdinho-theme', 'light');
+            updateThemeButton(false);
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem('verdinho-theme', 'dark');
+            updateThemeButton(true);
+        }
+    });
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="horta3d.js"></script>
+<script src="app.js"></script>
+<script src="relatorio.js"></script>
+
+</body>
+</html>
